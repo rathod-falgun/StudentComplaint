@@ -1,6 +1,6 @@
 # StudentComplaint
 
-A full-stack mobile and web **College Complaint Management System** built for **Sarvajanik College of Engineering & Technology (SCET)** to digitize student grievance submission, status tracking, and priority-based SLA monitoring.
+A full-stack mobile and web **College Complaint Management System** built for **college** to digitize student grievance submission, status tracking, and priority-based SLA monitoring.
 
 *Centralized, transparent, and SLA-driven student grievance redressal across mobile and web.*
 
@@ -27,11 +27,9 @@ A full-stack mobile and web **College Complaint Management System** built for **
 - [API Documentation](#api-documentation)
 - [Security](#security)
 - [SLA and Complaint Management](#sla-and-complaint-management)
-- [Screenshots and Application Preview](#screenshots-and-application-preview)
 - [Future Improvements](#future-improvements)
-- [Team Contributions](#team-contributions)
+- [Core Areas](#core-areas)
 - [Conclusion](#conclusion)
-- [License](#license)
 
 ---
 
@@ -69,7 +67,7 @@ Traditional college grievance handling relies on manual paper submissions, physi
 
 ### Student Module
 
-- **Institutional Email Registration & OTP Verification:** Students register using their email address verified via  OTP valid for 5 minutes (sent via email and verified before account creation).
+- **Institutional Email Registration & OTP Verification:** Students register using their college email address verified via OTP valid for 5 minutes (sent via email and verified before account creation).
 - **Secure Login & Password Reset:** Stateless JWT authentication (`24-hour` token validity) with self-service OTP-based password recovery (`forgotPassword.tsx`).
 - **Animated Launch & Session Guard:** Animated splash screen (`index.tsx`) that validates existing local credentials and routes users to the Student or Admin portal.
 - **Student Dashboard:** Displays personal complaint counts (**Total Complaints**, **Pending Triage**, **In Progress**, **Resolved**), quick navigation actions, and recent complaint cards (`dashboard.tsx`).
@@ -358,25 +356,25 @@ StudentComplaint/
 ## API Documentation
 
 All endpoints verified against the Spring Boot controllers (`controller.java`, `AuthController.java`, `ComplaintController.java`, `UserContoller.java`, `AdminController.java`) and `SecurityConfig.java`:
----
 
 | Method | Endpoint | Purpose |
-|---|---|---|---|
-| `GET` | `/` | Root backend health check
-| `POST` | `/api/auth/register` | Register a student with OTP validation (`multipart/form-data`, optional `profilePhotoFile`)
-| `POST` | `/api/auth/send-otp` | Generate and email a 6-digit registration OTP (5-min expiry) 
-| `POST` | `/api/auth/login` | Authenticate credentials and return JWT + user metadata 
-| `POST` | `/api/auth/forgot-password/send-otp` | Send a 6-digit password reset OTP to a registered email 
-| `POST` | `/api/auth/forgot-password/reset` | Verify reset OTP and update password 
-| `GET` | `/api/auth/test` | Authentication route connectivity check 
-| `POST` | `/api/complaints/{userId}` | Submit a complaint (`multipart/form-data`, optional `imageFile`) with auto-calculated SLA deadline
-| `GET` | `/api/complaints/getMyComplaint/{userId}` | Fetch all complaints submitted by `{userId}`, sorted by date and status | Authenticated (`STUDENT` / owner `userId`) |
-| `GET` | `/api/complaints/categories` | Fetch all available complaint categories 
-| `GET` | `/api/users/getProfile/{userId}` | Fetch user profile details | Authenticated (owner `userId`) |
+| :--- | :--- | :--- |
+| `GET` | `/` | Root backend health check |
+| `POST` | `/api/auth/register` | Register a student with OTP validation (`multipart/form-data`, optional `profilePhotoFile`) |
+| `POST` | `/api/auth/send-otp` | Generate and email a 6-digit registration OTP (5-min expiry) |
+| `POST` | `/api/auth/login` | Authenticate credentials and return JWT + user metadata |
+| `POST` | `/api/auth/forgot-password/send-otp` | Send a 6-digit password reset OTP to a registered email |
+| `POST` | `/api/auth/forgot-password/reset` | Verify reset OTP and update password |
+| `GET` | `/api/auth/test` | Authentication route connectivity check |
+| `POST` | `/api/complaints/{userId}` | Submit a complaint (`multipart/form-data`, optional `imageFile`) with auto-calculated SLA deadline |
+| `GET` | `/api/complaints/getMyComplaint/{userId}` | Fetch all complaints submitted by `{userId}`, sorted by date and status |
+| `GET` | `/api/complaints/categories` | Fetch all available complaint categories |
+| `GET` | `/api/users/getProfile/{userId}` | Fetch user profile details |
 | `POST` | `/api/users/{userId}/photo` | Upload or replace profile photo in Supabase Storage (also mapped to `/api/users/updatePhoto/{userId}`) |
-| `GET` | `/api/admin/dashboard` | Fetch complaint summary counts and 5 most recent complaints `GET` | `/api/admin/complaints` | Fetch paginated complaints (default `size=5`, sorted by `createdAt` DESC)
-| `GET` | `/api/admin/Allcomplaints` | Fetch all complaints across departments 
-| `GET` | `/api/admin/complaints/{id}` | Fetch detailed view of a single complaint (with anonymized student identity)
+| `GET` | `/api/admin/dashboard` | Fetch complaint summary counts and 5 most recent complaints |
+| `GET` | `/api/admin/complaints` | Fetch paginated complaints (default `size=5`, sorted by `createdAt` DESC) |
+| `GET` | `/api/admin/Allcomplaints` | Fetch all complaints across departments |
+| `GET` | `/api/admin/complaints/{id}` | Fetch detailed view of a single complaint (with anonymized student identity) |
 | `PUT` | `/api/admin/complaints/{id}/status` | Advance complaint status or reject with mandatory `adminRemarks`; sends student email notification |
 
 ---
@@ -413,20 +411,6 @@ The backend enforces working-hour Service-Level Agreements (SLAs) rather than ra
   - Complaints submitted at or after `05:00 PM` start counting at `09:00 AM` on the next working day.
   - Complaints submitted on Saturday or Sunday are adjusted to `09:00 AM` on Monday.
 - **SLA Breach Detection:** `ComplaintDeadlineScheduler` runs every **60 seconds** (`fixedDelay = 60000`, `initialDelay = 15000`), queries `ComplaintRepository.findOverdueUnresolvedComplaints` for non-`RESOLVED` and non-`REJECTED` complaints whose `deadline <= now` (IST) and `deadlineMissedEmailSent` is false/null, dispatches an SLA breach alert email via `EmailService.sendDeadlineMissedEmail`, and marks `deadlineMissedEmailSent = true` to avoid duplicate alerts.
-
----
-
-## Screenshots and Application Preview
-
-```markdown
-<!--
-| Student Dashboard | Submit Complaint | Admin Dashboard |
-| :---: | :---: | :---: |
-| ![Student Dashboard](docs/screenshots/student-dashboard.png) | ![Submit Complaint](docs/screenshots/add-complaint.png) | ![Admin Dashboard](docs/screenshots/admin-dashboard.png) |
--->
-```
-
----
 
 ## Future Improvements
 
