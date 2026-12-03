@@ -358,6 +358,7 @@ StudentComplaint/
 ## API Documentation
 
 All endpoints verified against the Spring Boot controllers (`controller.java`, `AuthController.java`, `ComplaintController.java`, `UserContoller.java`, `AdminController.java`) and `SecurityConfig.java`:
+---
 
 | Method | Endpoint | Purpose |
 |---|---|---|---|
