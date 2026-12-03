@@ -419,10 +419,8 @@ The following items are **not currently implemented** and represent planned or r
 - **Student Feedback & Reopen Workflow:** Allow students to rate resolution satisfaction or reopen a `RESOLVED`/`REJECTED` complaint within a defined time window.
 - **Student UI SLA Badges:** Display `deadline`, `isOverdue`, and `slaHours` visually on complaint cards in `frontend/app/myComplaints.tsx` (currently these fields are returned by the API and rendered on `admin/complaintDetails.tsx`, while students receive email alerts on SLA breaches).
 - **Bulk Admin Actions & Audit Exports:** Add multi-select status updates and CSV/PDF export capabilities on the admin portal.
-- **Expanded Automated Testing:** Add controller integration tests (`@WebMvcTest`) and React Native/Jest component tests (the backend currently includes `ComplaintAppApplicationTests`, `AuthServiceTest`, and `WorkingHoursDeadlineServiceTest`).
-- **Structured Logging & Log Hygiene:** Replace `System.out.println` statements with SLF4J (`@Slf4j`) and suppress OTP/user-detail console output in production.
+- **Expanded Automated Testing:** Add controller integration tests (`@WebMvcTest`) and React Native/Jest component tests (the backend currently includes `ComplaintAppApplicationTests`, `AuthServiceTest`, and `WorkingHoursDeadlineServiceTest`)
 - **Starter Template & Legacy Cleanup:** Remove unused Expo starter files (`frontend/app/(tabs)/` and `frontend/app/modal.tsx`) and remove legacy local `/uploads/**` static resource handlers in `WebConfig.java` and `SecurityConfig.java` since media is stored on Supabase Storage.
-- **Gallery Attachment Option for Complaints:** Optionally allow gallery selection alongside camera capture in `addComplaint.tsx` if non-live photo attachments are desired.
 
 ---
 
