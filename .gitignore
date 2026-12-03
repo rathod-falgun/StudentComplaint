@@ -167,3 +167,6 @@ Thumbs.db
 
 .env
 
+# Local project analysis report (excluded from GitHub)
+Project_Analysis_Report.pdf
+

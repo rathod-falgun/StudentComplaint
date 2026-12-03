@@ -161,7 +161,6 @@ Traditional college grievance handling relies on manual paper submissions, physi
 ```text
 StudentComplaint/
 ├── .gitignore
-├── Project_Analysis_Report.pdf
 ├── uploads/                                   # Root upload folder (legacy local artifacts)
 ├── backend/
 │   ├── DockerFile                             # Multi-stage JDK 21 -> JRE 21 container build
