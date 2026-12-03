@@ -24,7 +24,6 @@ A full-stack mobile and web **College Complaint Management System** built for **
 - [System Architecture](#system-architecture)
 - [Project Structure](#project-structure)
 - [Application Setup and Installation](#application-setup-and-installation)
-- [Environment Variables](#environment-variables)
 - [API Documentation](#api-documentation)
 - [Security](#security)
 - [SLA and Complaint Management](#sla-and-complaint-management)
@@ -38,7 +37,7 @@ A full-stack mobile and web **College Complaint Management System** built for **
 
 ## Introduction
 
-**StudentComplaint** (`com.project.collegecomplaintapp` / `ComplaintApp`) is a cross-platform mobile and web application developed for **Sarvajanik College of Engineering & Technology (SCET)**. It provides students with a dedicated portal to submit complaints with photographic proof and follow their resolution status, while giving college administrators a centralized workspace to review, filter, progress, and resolve grievances within working-hour service-level agreements (SLAs).
+**StudentComplaint** (`com.project.collegecomplaintapp` / `ComplaintApp`) is a cross-platform mobile application developed for college. It provides students with a dedicated portal to submit complaints with photographic proof and follow their resolution status, while giving college administrators a centralized workspace to review, filter, progress, and resolve grievances within working-hour service-level agreements (SLAs).
 
 Compared to paper forms, physical suggestion boxes, or ad-hoc email threads, the application records every grievance in a relational database, enforces structured lifecycle states, stores media attachments in cloud object storage, and dispatches automated email notifications at key milestones.
 
@@ -58,8 +57,8 @@ Traditional college grievance handling relies on manual paper submissions, physi
 
 ## Objectives
 
-- **Centralized Complaint Management:** Provide a single mobile (Android/iOS) and web platform for lodging, reviewing, and resolving student complaints.
-- **Secure Institutional Access:** Restrict student registration and password recovery to verified college accounts via 6-digit email OTPs, BCrypt password hashing, and stateless JWT authentication.
+- **Centralized Complaint Management:** Provide a mobile platform for lodging, reviewing, and resolving student complaints.
+- **Secure Institutional Access:** Restrict student registration and password recovery to verified college accounts via email OTPs, BCrypt password hashing, and stateless JWT authentication.
 - **Transparent Status Tracking:** Track complaints through a defined lifecycle (`SUBMITTED` -> `ASSIGNED` -> `IN_PROGRESS` -> `RESOLVED` / `REJECTED`) with administrator remarks and email updates.
 - **Administrative Control & Anonymity:** Give administrators cross-department filtering, pagination, and status transition controls while anonymizing student identities in admin complaint responses.
 - **Working-Hours SLA Monitoring:** Automatically calculate complaint deadlines in Indian Standard Time (IST) based on college working hours and notify students via email if a deadline is breached.
@@ -70,7 +69,7 @@ Traditional college grievance handling relies on manual paper submissions, physi
 
 ### Student Module
 
-- **Institutional Email Registration & OTP Verification:** Students register using their `@scet.ac.in` email address verified via a 6-digit OTP valid for 5 minutes (sent via email and verified before account creation).
+- **Institutional Email Registration & OTP Verification:** Students register using their email address verified via  OTP valid for 5 minutes (sent via email and verified before account creation).
 - **Secure Login & Password Reset:** Stateless JWT authentication (`24-hour` token validity) with self-service OTP-based password recovery (`forgotPassword.tsx`).
 - **Animated Launch & Session Guard:** Animated splash screen (`index.tsx`) that validates existing local credentials and routes users to the Student or Admin portal.
 - **Student Dashboard:** Displays personal complaint counts (**Total Complaints**, **Pending Triage**, **In Progress**, **Resolved**), quick navigation actions, and recent complaint cards (`dashboard.tsx`).
@@ -88,19 +87,6 @@ Traditional college grievance handling relies on manual paper submissions, physi
 - **Complaint Details & SLA Breach Indicator:** Displays full description, IST submission/update timestamps, attached image viewer, and **SLA Deadline** with a red `(Breached)` indicator when overdue (`admin/complaintDetails.tsx`).
 - **Lifecycle Management & Mandatory Rejection Remarks:** Step-by-step state transitions (`SUBMITTED` -> `ASSIGNED` -> `IN_PROGRESS` -> `RESOLVED`) or `REJECTED` from any active state. Rejecting a complaint requires written `adminRemarks` (enforced on both frontend and backend). Every status change triggers an email update to the student.
 - **Automated SLA Monitoring & Alerts:** Background scheduler (`ComplaintDeadlineScheduler`) checks overdue unresolved complaints every 60 seconds and dispatches SLA breach emails.
-
-### Notes on Discrepancies Between `Project_Analysis_Report.pdf` and Current Source Code
-
-Inspection of the repository against `Project_Analysis_Report.pdf` identified the following differences (all descriptions above reflect the verified source code):
-
-1. **Initial Complaint Status:** Workflow 2 in `Project_Analysis_Report.pdf` states new complaints are saved as `ASSIGNED`. In `ComplaintService.java` and `Complaint.java`, new complaints are persisted with status `SUBMITTED`.
-2. **Complaint Photo Attachment Mode:** The PDF states `addComplaint.tsx` supports both camera and gallery selection. In the actual `addComplaint.tsx` implementation, complaint evidence uses **camera-only capture** (`ImagePicker.launchCameraAsync`), whereas `register.tsx` and `profile.tsx` support both camera and gallery (`launchImageLibraryAsync`).
-3. **Allowed Registration Domains:** The PDF states registration is restricted strictly to `@scet.ac.in`. Frontend screens (`register.tsx`, `forgotPassword.tsx`) enforce `@scet.ac.in`, and `AuthService.java` defaults to `scet.ac.in`, **but `backend/src/main/resources/application.yml` currently configures `app.college.allowed-email-domain: scet.ac.in,gmail.com`**.
-4. **Student SLA Breach Badges:** The PDF states `myComplaints.tsx` displays SLA breach badges. While `deadline`, `isOverdue`, and `slaHours` exist in the `Complaint` TypeScript type and backend DTO, they are currently rendered in the UI only on `admin/complaintDetails.tsx` (and sent via breach alert emails), not on `myComplaints.tsx` cards.
-5. **`.gitignore` Coverage:** The PDF recommends adding `.env` to `.gitignore`; both root `.gitignore` and `frontend/.gitignore` already ignore `.env`, `backend/.env`, and `frontend/.env` (confirmed untracked via `git ls-files`).
-6. **IST Timezone Enforcement:** Recent updates in the repository enforce `Asia/Kolkata` (IST) across `ComplaintAppApplication.java`, `application.yml`, entity lifecycle hooks, `WorkingHoursDeadlineService.java`, `ComplaintDeadlineScheduler.java`, and `frontend/utils/dateUtils.ts`, which is not reflected in the earlier PDF snapshot.
-
----
 
 ## Technology Stack
 
@@ -171,66 +157,6 @@ Inspection of the repository against `Project_Analysis_Report.pdf` identified th
 5. **Persistence & Storage:** Entities are stored in Aiven-hosted MySQL via Spring Data JPA; profile and complaint images are uploaded to Supabase Storage buckets via `SupabaseStorageService`.
 6. **Notifications:** `EmailService` dispatches OTPs, status transition updates, and SLA breach alerts asynchronously through Brevo -> Resend -> SMTP failover.
 
-### Architecture Diagram
-
-```mermaid
-flowchart TB
-    subgraph Client["Client Tier (Expo React Native + TypeScript)"]
-        Mobile["Mobile App (Android / iOS)"]
-        Web["Web Portal (React Native Web)"]
-        ApiClient["apiFetch Wrapper & authStorage"]
-        Mobile --> ApiClient
-        Web --> ApiClient
-    end
-
-    subgraph Backend["Spring Boot 4.1.0 Backend (Java 21)"]
-        Sec["SecurityConfig & JwtAuthenticationFilter"]
-        AuthZ["AuthorizationUtil (Role & User ID Checks)"]
-        Controllers["Controllers: Auth, Complaint, User, Admin, Health"]
-        Services["Services: Auth, Complaint, Admin, WorkingHoursDeadline"]
-        Scheduler["ComplaintDeadlineScheduler (60s fixedDelay)"]
-        StorageSvc["SupabaseStorageService"]
-        EmailSvc["EmailService (Brevo -> Resend -> SMTP)"]
-
-        Sec --> AuthZ --> Controllers --> Services
-        Services --> StorageSvc
-        Services --> EmailSvc
-        Scheduler --> Services
-        Scheduler --> EmailSvc
-    end
-
-    subgraph External["External Services & Persistence"]
-        MySQL[("Aiven MySQL 8.x (SSL + IST)")]
-        Supabase[("Supabase Storage (profiles, complaints)")]
-        EmailAPI["Brevo / Resend REST APIs / SMTP"]
-    end
-
-    ApiClient -- "HTTPS / HTTP + Bearer JWT" --> Sec
-    Services -- "Spring Data JPA" --> MySQL
-    StorageSvc -- "REST API" --> Supabase
-    EmailSvc -- "HTTPS / SMTP" --> EmailAPI
-```
-
-### Complaint Lifecycle Workflow
-
-Implemented state transitions enforced in `AdminService.java` and `ComplaintStatus.java`:
-
-```mermaid
-stateDiagram-v2
-    [*] --> SUBMITTED : Student submits complaint
-    SUBMITTED --> ASSIGNED : Admin assigns
-    ASSIGNED --> IN_PROGRESS : Admin starts work
-    IN_PROGRESS --> RESOLVED : Admin resolves
-
-    SUBMITTED --> REJECTED : Admin rejects (remarks required)
-    ASSIGNED --> REJECTED : Admin rejects (remarks required)
-    IN_PROGRESS --> REJECTED : Admin rejects (remarks required)
-
-    RESOLVED --> [*]
-    REJECTED --> [*]
-```
-
----
 
 ## Project Structure
 
@@ -361,7 +287,7 @@ StudentComplaint/
    cd backend
    ```
 
-2. Create a `backend/.env` file with your own credentials (see [Environment Variables](#environment-variables)). `ComplaintAppApplication.java` automatically loads `.env` from `.env`, `backend/.env`, or `../backend/.env` at startup.
+2. Create a `backend/.env` file with your own credentials . `ComplaintAppApplication.java` automatically loads `.env` from `.env`, `backend/.env`, or `../backend/.env` at startup.
 
 3. Build and verify dependencies using the Maven Wrapper:
 
@@ -382,8 +308,6 @@ StudentComplaint/
    ```
 
    By default, `application.yml` binds to `0.0.0.0` on port `10000` (configurable via `SERVER_PORT`).
-
-   **Optional Docker Build** (note the file is named `backend/DockerFile`, which exposes port `8080` while `application.yml` defaults `SERVER_PORT` to `10000`):
 
    ```powershell
    cd backend
@@ -410,9 +334,6 @@ StudentComplaint/
    ```env
    EXPO_PUBLIC_API_BASE=http://localhost:10000
    ```
-
-   > When testing on a physical Android/iOS device on the same LAN, replace `localhost` with your machine's local IPv4 address (e.g., `http://192.168.x.x:10000`) or your deployed HTTPS backend URL.
-
 4. Start the Expo development server:
 
    ```powershell
@@ -434,65 +355,28 @@ StudentComplaint/
 
 ---
 
-## Environment Variables
-
-Configure these variables locally using `.env` files (never commit real secrets). Users must supply their own credentials.
-
-### Backend (`backend/.env`)
-
-| Category | Variable | Placeholder Example | Description |
-|---|---|---|---|
-| **Database** | `AIVEN_HOST` | `your_mysql_host.aivencloud.com` | MySQL database hostname |
-| **Database** | `AIVEN_PORT` | `12345` | MySQL database port |
-| **Database** | `AIVEN_DB` | `your_database_name` | Target MySQL schema name |
-| **Database** | `AIVEN_USERNAME` | `your_db_username` | MySQL username |
-| **Database** | `AIVEN_PASSWORD` | `your_db_password` | MySQL password |
-| **Object Storage** | `SUPABASE_URL` | `https://your-project.supabase.co` | Supabase project base URL |
-| **Object Storage** | `SUPABASE_SERVICE_ROLE_KEY` | `your_supabase_service_role_key` | Supabase service role key for bucket uploads/deletions |
-| **JWT** | `JWT_SECRET_KEY` | `your_256_bit_jwt_secret_key` | Secret key (>= 32 bytes) for HMAC-SHA256 JWT signing |
-| **Email (Primary)** | `BREVO_API_KEY` | `your_brevo_api_key` | Brevo v3 REST API key (HTTPS port 443) |
-| **Email (Primary)** | `BREVO_FROM_EMAIL` | `noreply@yourdomain.edu` | Sender email for Brevo (falls back to `EMAIL_USERNAME`) |
-| **Email (Secondary)** | `RESEND_API_KEY` | `your_resend_api_key` | Resend REST API key (HTTPS port 443) |
-| **Email (Secondary)** | `RESEND_FROM_EMAIL` | `onboarding@resend.dev` | Sender address for Resend |
-| **Email (SMTP)** | `MAIL_HOST` | `smtp.gmail.com` | SMTP server host (default: `smtp.gmail.com`) |
-| **Email (SMTP)** | `MAIL_PORT` | `587` | SMTP server port (default: `587`) |
-| **Email (SMTP)** | `EMAIL_USERNAME` | `your_smtp_email@gmail.com` | SMTP username |
-| **Email (SMTP)** | `EMAIL_PASSWORD` | `your_smtp_app_password` | SMTP password / app password |
-| **Server** | `SERVER_PORT` | `10000` | HTTP server port (default: `10000`) |
-
-### Frontend (`frontend/.env`)
-
-| Variable | Placeholder Example | Description |
-|---|---|---|
-| `EXPO_PUBLIC_API_BASE` | `http://localhost:10000` | Base URL of the Spring Boot backend API |
-
-> **Security Note:** In Expo, any environment variable prefixed with `EXPO_PUBLIC_` is embedded directly into the compiled JavaScript bundle and is readable by anyone inspecting the app or web bundle. **Never** store API keys, database passwords, or JWT secrets in `frontend/.env` or with an `EXPO_PUBLIC_` prefix.
-
----
-
 ## API Documentation
 
 All endpoints verified against the Spring Boot controllers (`controller.java`, `AuthController.java`, `ComplaintController.java`, `UserContoller.java`, `AdminController.java`) and `SecurityConfig.java`:
 
-| Method | Endpoint | Purpose | Authentication / Access |
+| Method | Endpoint | Purpose |
 |---|---|---|---|
-| `GET` | `/` | Root backend health check | Public |
-| `POST` | `/api/auth/register` | Register a student with OTP validation (`multipart/form-data`, optional `profilePhotoFile`) | Public |
-| `POST` | `/api/auth/send-otp` | Generate and email a 6-digit registration OTP (5-min expiry) | Public |
-| `POST` | `/api/auth/login` | Authenticate credentials and return JWT + user metadata | Public |
-| `POST` | `/api/auth/forgot-password/send-otp` | Send a 6-digit password reset OTP to a registered email | Public |
-| `POST` | `/api/auth/forgot-password/reset` | Verify reset OTP and update password | Public |
-| `GET` | `/api/auth/test` | Authentication route connectivity check | Public |
-| `POST` | `/api/complaints/{userId}` | Submit a complaint (`multipart/form-data`, optional `imageFile`) with auto-calculated SLA deadline | Authenticated (`STUDENT` / owner `userId`) |
+| `GET` | `/` | Root backend health check
+| `POST` | `/api/auth/register` | Register a student with OTP validation (`multipart/form-data`, optional `profilePhotoFile`)
+| `POST` | `/api/auth/send-otp` | Generate and email a 6-digit registration OTP (5-min expiry) 
+| `POST` | `/api/auth/login` | Authenticate credentials and return JWT + user metadata 
+| `POST` | `/api/auth/forgot-password/send-otp` | Send a 6-digit password reset OTP to a registered email 
+| `POST` | `/api/auth/forgot-password/reset` | Verify reset OTP and update password 
+| `GET` | `/api/auth/test` | Authentication route connectivity check 
+| `POST` | `/api/complaints/{userId}` | Submit a complaint (`multipart/form-data`, optional `imageFile`) with auto-calculated SLA deadline
 | `GET` | `/api/complaints/getMyComplaint/{userId}` | Fetch all complaints submitted by `{userId}`, sorted by date and status | Authenticated (`STUDENT` / owner `userId`) |
-| `GET` | `/api/complaints/categories` | Fetch all available complaint categories | Authenticated |
+| `GET` | `/api/complaints/categories` | Fetch all available complaint categories 
 | `GET` | `/api/users/getProfile/{userId}` | Fetch user profile details | Authenticated (owner `userId`) |
-| `POST` | `/api/users/{userId}/photo` | Upload or replace profile photo in Supabase Storage (also mapped to `/api/users/updatePhoto/{userId}`) | Authenticated (owner `userId`) |
-| `GET` | `/api/admin/dashboard` | Fetch complaint summary counts and 5 most recent complaints | Authenticated (`ROLE_ADMIN`) |
-| `GET` | `/api/admin/complaints` | Fetch paginated complaints (default `size=5`, sorted by `createdAt` DESC) | Authenticated (`ROLE_ADMIN`) |
-| `GET` | `/api/admin/Allcomplaints` | Fetch all complaints across departments | Authenticated (`ROLE_ADMIN`) |
-| `GET` | `/api/admin/complaints/{id}` | Fetch detailed view of a single complaint (with anonymized student identity) | Authenticated (`ROLE_ADMIN`) |
-| `PUT` | `/api/admin/complaints/{id}/status` | Advance complaint status or reject with mandatory `adminRemarks`; sends student email notification | Authenticated (`ROLE_ADMIN`) |
+| `POST` | `/api/users/{userId}/photo` | Upload or replace profile photo in Supabase Storage (also mapped to `/api/users/updatePhoto/{userId}`) |
+| `GET` | `/api/admin/dashboard` | Fetch complaint summary counts and 5 most recent complaints `GET` | `/api/admin/complaints` | Fetch paginated complaints (default `size=5`, sorted by `createdAt` DESC)
+| `GET` | `/api/admin/Allcomplaints` | Fetch all complaints across departments 
+| `GET` | `/api/admin/complaints/{id}` | Fetch detailed view of a single complaint (with anonymized student identity)
+| `PUT` | `/api/admin/complaints/{id}/status` | Advance complaint status or reject with mandatory `adminRemarks`; sends student email notification |
 
 ---
 
@@ -506,19 +390,9 @@ All endpoints verified against the Spring Boot controllers (`controller.java`, `
 - **Horizontal Authorization (IDOR Protection):** `AuthorizationUtil.checkUserAccess(userId)` verifies that the `userId` path parameter matches the authenticated user ID extracted from the JWT claims.
 - **Password Hashing & Serialization Safety:** `AuthService.java` hashes passwords with `BCryptPasswordEncoder`, and `User.java` annotates the `password` field with `@JsonIgnore` (in addition to mapping responses through `UserResponse`).
 - **Institutional Email Validation:** `AuthService.java`, `register.tsx`, and `forgotPassword.tsx` validate email formatting and institutional domain rules before issuing OTPs or accounts.
-- **Secure Mobile Token Storage:** `frontend/utils/authStorage.ts` stores JWTs and user metadata in hardware-backed `expo-secure-store` on iOS/Android (and `localStorage` / `AsyncStorage` on web).
+- **Secure Mobile Token Storage:** `frontend/utils/authStorage.ts` stores JWTs and user metadata in hardware-backed `expo-secure-store` on Android (and `localStorage` / `AsyncStorage` on web).
 - **Parameterized Queries:** Repositories (`ComplaintRepository`, `EmailOtpRepository`, `UserRepository`) use Spring Data JPA derived queries and parameterized JPQL (`@Param`) to prevent SQL injection.
 - **Admin View Anonymization:** `ComplaintResponse.fromEntityForAdmin` strips student `userId`, `studentEmail`, `studentDivision`, and replaces `studentName` with `"Anonymous Student"`.
-
-### Security Considerations (Verified in Current Source Code)
-
-- **Permissive CORS Configuration (High Priority):** `SecurityConfig.java` currently configures `allowedOrigins(List.of("*"))` and `allowedHeaders(List.of("*"))`. In production, restrict allowed origins to the specific deployed frontend domain(s).
-- **Email API Key in Local `frontend/.env` (High Priority):** Although `.env` files are excluded from Git by `.gitignore` and `RESEND_API_KEY` does not have the `EXPO_PUBLIC_` prefix, a `RESEND_API_KEY` entry is currently present in the local `frontend/.env` file. Email provider keys belong exclusively in `backend/.env` and should be removed from `frontend/.env` and rotated if ever shared.
-- **Allowed Domain Configuration in `application.yml`:** `application.yml` currently sets `app.college.allowed-email-domain: scet.ac.in,gmail.com`, permitting `@gmail.com` in addition to `@scet.ac.in` on the backend. Remove `gmail.com` before production deployment if only `@scet.ac.in` emails should be accepted.
-- **Plain HTTP Fallback URL (`frontend/constants/api.ts`):** When `EXPO_PUBLIC_API_BASE` is unset and the app runs outside Web, `api.ts` falls back to `http://10.118.31.1:10000` over unencrypted HTTP. Always configure an HTTPS URL via `EXPO_PUBLIC_API_BASE` for production builds.
-- **Verbose Stdout Logging:** `EmailService.java` logs 6-digit registration and password-reset OTP codes to stdout (`System.out.println`), and `AuthController.java` / `AuthorizationUtil.java` log user emails, user IDs, and Spring Security `Authentication` objects to stdout. Replace these with structured logging at appropriate levels and remove OTP stdout printing in production.
-
----
 
 ## SLA and Complaint Management
 
@@ -542,10 +416,6 @@ The backend enforces working-hour Service-Level Agreements (SLAs) rather than ra
 ---
 
 ## Screenshots and Application Preview
-
-Application UI screenshots are **not currently included** in this repository (`frontend/assets/images/` contains app icons and splash assets only).
-
-*Optional Placeholder — Add verified screenshots here (for example under `docs/screenshots/`) once captured:*
 
 ```markdown
 <!--
@@ -571,9 +441,7 @@ The following items are **not currently implemented** and represent planned or r
 
 ---
 
-## Team Contributions
-
-Git commit history in this repository reflects commits authored under a single Git contributor account, and separate individual task logs are not present in the repository. Based on the logical module separation documented in `Project_Analysis_Report.pdf`, development responsibilities span four core areas:
+## Core Areas
 
 - **Frontend UI/UX & Responsive Design:** Design tokens (`theme.ts`), light/dark `ThemeContext`, responsive breakpoints (`responsive.ts`), animated splash screen (`index.tsx`), and screen layouts.
 - **Frontend Logic & API Integration:** Centralized `apiFetch` interceptor (`api.ts`), platform-aware credential storage (`authStorage.ts`), IST date utilities (`dateUtils.ts`), OTP countdowns, camera/gallery integration, and admin search/filter/pagination.
@@ -584,10 +452,7 @@ Git commit history in this repository reflects commits authored under a single G
 
 ## Conclusion
 
-**StudentComplaint** provides Sarvajanik College of Engineering & Technology (SCET) with a structured, cross-platform grievance redressal system combining an Expo React Native frontend with a Spring Boot 4.1.0 REST API, Aiven MySQL persistence, Supabase cloud image storage, multi-provider email notifications, and working-hour SLA monitoring in Indian Standard Time.
+**StudentComplaint** provides college with a structured, cross-platform grievance system combining an Expo React Native frontend with a Spring Boot 4.1.0 REST API, Aiven MySQL persistence, Supabase cloud image storage, multi-provider email notifications, and working-hour SLA monitoring in Indian Standard Time.
 
 ---
 
-## License
-
-No `LICENSE` file is currently present in this repository. All rights and usage terms remain unspecified until a license file is added by the repository owner.
